@@ -27,8 +27,9 @@ func (c *IceCore) CanAddMarker() bool {
 }
 
 // CanAggregate 判断当前状态是否允许执行聚合。
+// archived 为只读封存状态，拒绝聚合，避免覆盖已冻结的候选界限。
 func (c *IceCore) CanAggregate() bool {
-	return c.Status == CoreStatusModeling || c.Status == CoreStatusNegotiating || c.Status == CoreStatusArchived
+	return c.Status == CoreStatusModeling || c.Status == CoreStatusNegotiating
 }
 
 // CanNegotiate 判断当前状态是否允许提交协商意见。

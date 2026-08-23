@@ -37,7 +37,7 @@ func New(st *store.Store) *Service {
 func (s *Service) Store() *store.Store { return s.store }
 
 func (s *Service) canAggregateCore(c *model.IceCore) bool {
-	return c.CanAggregate() || c.Status == model.CoreStatusArchived
+	return c.CanAggregate()
 }
 
 // idPrefix 是实体 ID 前缀表。
