@@ -201,3 +201,30 @@ func TestTransitionCore_Illegal(t *testing.T) {
 		t.Fatalf("expected invalid state, got %v", err)
 	}
 }
+
+// TestSubmitMarker_RejectedAfterPublish 锁定已发布快照的不可变性：
+// 冰芯进入 published 后，新增实验室标记应被拒绝（ErrInvalidState），
+// 新证据只能经 NewRevision 产生修订候选，而不能改写已发布快照。
+func TestSubmitMarker_RejectedAfterPublish(t *testing.T) {
+	svc, _ := newTestService(t)
+	ctx := context.Background()
+	core, err := svc.CreateCore(ctx, CreateCoreInput{Name: "C", MinDepth: 0, MaxDepth: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// modeling -> negotiating -> published。
+	if _, err := svc.TransitionCore(ctx, core.ID, model.CoreStatusNegotiating); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.TransitionCore(ctx, core.ID, model.CoreStatusPublished); err != nil {
+		t.Fatal(err)
+	}
+	// 已发布后提交标记应失败，而不是被当作成功写入。
+	_, _, err = svc.SubmitMarker(ctx, SubmitMarkerInput{
+		CoreID: core.ID, Source: "L", Type: model.MarkerTypeTephra,
+		Depth: 50, Interval: model.Interval{Min: 45, Max: 55},
+	})
+	if !errors.Is(err, model.ErrInvalidState) {
+		t.Fatalf("expected ErrInvalidState for marker after publish, got %v", err)
+	}
+}

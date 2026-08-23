@@ -22,8 +22,10 @@ type IceCore struct {
 }
 
 // CanAddMarker 判断当前状态是否允许新增标记。
+// 仅 modeling / negotiating 允许新增；published 与 archived 拒绝，以保护
+// 已发布快照的不可变性——发布后新增证据只能经 NewRevision 产生修订候选。
 func (c *IceCore) CanAddMarker() bool {
-	return c.Status == CoreStatusModeling || c.Status == CoreStatusNegotiating || c.Status == CoreStatusPublished
+	return c.Status == CoreStatusModeling || c.Status == CoreStatusNegotiating
 }
 
 // CanAggregate 判断当前状态是否允许执行聚合。

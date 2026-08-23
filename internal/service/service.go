@@ -37,7 +37,9 @@ func New(st *store.Store) *Service {
 func (s *Service) Store() *store.Store { return s.store }
 
 func (s *Service) canSubmitMarkerCore(c *model.IceCore) bool {
-	return c.CanAddMarker() || c.Status == model.CoreStatusPublished
+	// 已发布快照不可变：published / archived 冰芯拒绝新增标记，
+	// 新证据只能经 NewRevision 产生修订候选。
+	return c.CanAddMarker()
 }
 
 // idPrefix 是实体 ID 前缀表。
