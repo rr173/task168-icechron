@@ -18,7 +18,9 @@ type Boundary struct {
 	UpdatedAt        time.Time `json:"updated_at"`
 }
 
-func ValidAdoptRange(from, to float64) bool { return from <= to }
+// ValidAdoptRange 校验协商意见的采用深度范围是否合法：
+// 两个端点都必须非负，且 from <= to（倒置或负深度一律拒绝）。
+func ValidAdoptRange(from, to float64) bool { return from >= 0 && to >= 0 && from <= to }
 
 // Transitions 是候选界限的合法状态迁移表。
 func (b *Boundary) Transitions() map[Status][]Status {

@@ -35,7 +35,6 @@ func (s *Service) SubmitOpinion(ctx context.Context, in SubmitOpinionInput) (*mo
 		CreatedAt:  time.Now().UTC(),
 		UpdatedAt:  time.Now().UTC(),
 	}
-	if in.AdoptFrom < 0 && in.AdoptTo < 0 { o.AdoptFrom, o.AdoptTo = 0, 0 }
 	svc := negotiate.NewService(
 		negotiateReader{bs: s.boundaries, os: s.opinions},
 		negotiateWriter{os: s.opinions, bs: s.boundaries},

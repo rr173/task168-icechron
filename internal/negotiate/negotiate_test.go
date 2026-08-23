@@ -99,6 +99,31 @@ func TestSubmitOpinion_InvalidPosition(t *testing.T) {
 	}
 }
 
+func TestSubmitOpinion_NegativeAdoptRangeRejected(t *testing.T) {
+	b := &model.Boundary{ID: "b1", CoreID: "c1", Status: model.BoundaryStatusNegotiating}
+	for _, c := range []struct {
+		name      string
+		from, to  float64
+	}{
+		{"both negative", -5, -3},
+		{"from negative", -1, 10},
+		{"to negative", 0, -1},
+		{"inverted", 10, 5},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			_, _, svc := newFake(b)
+			err := svc.SubmitOpinion(context.Background(), &model.Opinion{
+				BoundaryID: "b1", CoreID: "c1", Researcher: "Dr A",
+				Position: model.PositionSupport, AdoptFrom: c.from, AdoptTo: c.to,
+				Confidence: model.ConfidenceHigh,
+			})
+			if !errors.Is(err, model.ErrInvalidArgument) {
+				t.Fatalf("adopt range [%.2f, %.2f] should be rejected, got %v", c.from, c.to, err)
+			}
+		})
+	}
+}
+
 func TestHasIrreconcilableConflict(t *testing.T) {
 	b := &model.Boundary{ID: "b1", CoreID: "c1", Status: model.BoundaryStatusNegotiating}
 	r, _, svc := newFake(b)
