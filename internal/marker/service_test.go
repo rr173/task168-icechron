@@ -53,6 +53,11 @@ func TestContentHashDeterministic(t *testing.T) {
 	if h1 == h4 {
 		t.Error("different source must produce different hash")
 	}
+	// 不同证据类型即使深度/区间/备注/冰芯完全一致，也不应共享哈希。
+	h5 := ContentHash("Lab-A", model.MarkerTypeIsotope, 15, iv, "note", "core-1")
+	if h1 == h5 {
+		t.Error("different type must produce different hash")
+	}
 }
 
 func TestNormalize(t *testing.T) {

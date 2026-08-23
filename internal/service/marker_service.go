@@ -48,7 +48,7 @@ func (s *Service) SubmitMarker(ctx context.Context, in SubmitMarkerInput) (*mode
 	if err := mSvc.Normalize(m); err != nil {
 		return nil, false, err
 	}
-	m.ContentHash = marker.ContentHash("", "", m.Depth, m.Interval, m.Note, m.CoreID)
+	m.ContentHash = marker.ContentHash(m.Source, m.Type, m.Depth, m.Interval, m.Note, m.CoreID)
 	// 幂等检查：已有同键标记直接返回。
 	existing, err := s.markers.GetByKey(ctx, m.Source, m.Type, m.ContentHash)
 	if err == nil {

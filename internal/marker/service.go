@@ -57,11 +57,14 @@ func (s *Service) Validate(m *model.Marker) error {
 //
 // 参与哈希的字段：来源、类型、中心深度、误差区间、备注与冰芯 ID，
 // 以稳定顺序拼接，避免字段序歧义。相同实验记录必然得到相同哈希。
+//
+// 注意：来源与类型必须参与哈希，否则不同实验室或不同证据类型的
+// 相同深度记录会产出同一哈希，被误当作同一标记幂等去重。
 func ContentHash(source, typ string, depth float64, iv model.Interval, note, coreID string) string {
 	h := sha256.New()
 	parts := []string{
-		"src=" + "",
-		"type=" + "",
+		"src=" + source,
+		"type=" + typ,
 		fmt.Sprintf("depth=%.6f", depth),
 		fmt.Sprintf("lo=%.6f", iv.Min),
 		fmt.Sprintf("hi=%.6f", iv.Max),

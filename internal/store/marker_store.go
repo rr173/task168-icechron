@@ -66,9 +66,12 @@ func (ms *MarkerStore) Get(ctx context.Context, id string) (*model.Marker, error
 }
 
 // GetByKey 按幂等键查询标记，不存在返回 ErrNotFound。
+//
+// 幂等键由 source + type + content_hash 三元组构成；三者必须同时匹配，
+// 否则不同实验室或不同证据类型共享同一内容哈希的记录会被误判为同一标记。
 func (ms *MarkerStore) GetByKey(ctx context.Context, source, typ, hash string) (*model.Marker, error) {
 	row := ms.st.db.QueryRowContext(ctx,
-		`SELECT `+markerCols+` FROM markers WHERE content_hash=?`, hash)
+		`SELECT `+markerCols+` FROM markers WHERE source=? AND type=? AND content_hash=?`, source, typ, hash)
 	m, err := scanMarker(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, model.ErrNotFound

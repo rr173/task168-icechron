@@ -120,6 +120,13 @@ func TestMarkerStore_GetByKey(t *testing.T) {
 	if got.ID != "m1" {
 		t.Errorf("got %s, want m1", got.ID)
 	}
+	// 相同内容哈希、但来源/类型不同的记录不得视为同一标记。
+	if _, err := ms.GetByKey(ctx, "OtherLab", model.MarkerTypeTephra, "h1"); !errors.Is(err, model.ErrNotFound) {
+		t.Errorf("different source must not match, got err=%v", err)
+	}
+	if _, err := ms.GetByKey(ctx, "Lab", model.MarkerTypeIsotope, "h1"); !errors.Is(err, model.ErrNotFound) {
+		t.Errorf("different type must not match, got err=%v", err)
+	}
 }
 
 func TestMarkerEpoch_ChangesOnStatus(t *testing.T) {
