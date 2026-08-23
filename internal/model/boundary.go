@@ -18,8 +18,11 @@ type Boundary struct {
 	UpdatedAt        time.Time `json:"updated_at"`
 }
 
+// CanReceiveOpinion 判断界限当前是否可继续接收协商意见。
+// 已接受（accepted）的界限被冻结，不再接收新意见；只有聚合中与协商中
+// 两个开放状态允许新增意见。拒绝/被替代同样不可再接收意见。
 func (b *Boundary) CanReceiveOpinion() bool {
-	return b.Status == BoundaryStatusAggregating || b.Status == BoundaryStatusNegotiating || b.Status == BoundaryStatusAccepted
+	return b.Status == BoundaryStatusAggregating || b.Status == BoundaryStatusNegotiating
 }
 
 // Transitions 是候选界限的合法状态迁移表。

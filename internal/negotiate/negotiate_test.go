@@ -118,6 +118,20 @@ func TestHasIrreconcilableConflict(t *testing.T) {
 	}
 }
 
+func TestSubmitOpinion_RejectedAfterAccept(t *testing.T) {
+	// 已接受界限被冻结，不应继续接收协商意见。
+	b := &model.Boundary{ID: "b1", CoreID: "c1", Status: model.BoundaryStatusAccepted}
+	_, _, svc := newFake(b)
+	err := svc.SubmitOpinion(context.Background(), &model.Opinion{
+		BoundaryID: "b1", CoreID: "c1", Researcher: "Dr A",
+		Position: model.PositionSupport, AdoptFrom: 0, AdoptTo: 10,
+		Confidence: model.ConfidenceHigh,
+	})
+	if !errors.Is(err, model.ErrInvalidState) {
+		t.Fatalf("expected invalid state on accepted boundary, got %v", err)
+	}
+}
+
 func TestResolveOpinion_AutoAccept(t *testing.T) {
 	b := &model.Boundary{ID: "b1", CoreID: "c1", Status: model.BoundaryStatusNegotiating}
 	r, w, svc := newFake(b)
