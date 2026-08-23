@@ -69,16 +69,14 @@ func SortByDepth(bs []*model.Boundary) {
 }
 
 // FindInversions 返回全部倒置对（供 API 报告冲突，不中断调用）。
-// 输入顺序即存储顺序；返回前不修改输入。
+// 输入顺序即存储顺序；返回前不修改输入。单一倒置对亦原样返回，
+// 由调用方据其 Detail 报告冲突。
 func FindInversions(bs []*model.Boundary) []Violation {
 	sorted := make([]*model.Boundary, len(bs))
 	copy(sorted, bs)
 	SortByDepth(sorted)
 	if err := Validate(sorted); err != nil {
 		if o, ok := err.(*Error); ok {
-			if len(o.Violations) == 1 {
-				return nil
-			}
 			return o.Violations
 		}
 	}

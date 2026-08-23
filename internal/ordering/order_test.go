@@ -66,6 +66,42 @@ func TestFindInversions(t *testing.T) {
 	}
 }
 
+func TestFindInversions_SinglePairPreserved(t *testing.T) {
+	// 仅一对倒置候选界限：FindInversions 必须原样返回，
+	// 不得静默丢弃为 nil（曾导致 FindConflicts 空指针 panic）。
+	bs := []*model.Boundary{mkBoundary("a", 0, 10), mkBoundary("b", 5, 15)}
+	inv := FindInversions(bs)
+	if len(inv) != 1 {
+		t.Fatalf("expected 1 inversion for single pair, got %d", len(inv))
+	}
+	if inv[0].Left == nil || inv[0].Right == nil {
+		t.Fatal("single inversion pair must carry both boundaries")
+	}
+	if inv[0].Detail() == "" {
+		t.Error("detail should be non-empty")
+	}
+}
+
+func TestRequireInversions_EmptyDoesNotPanic(t *testing.T) {
+	// 无倒置时 RequireInversions 不得解引用空指针，应安全返回空切片。
+	vs := RequireInversions(nil)
+	if len(vs) != 0 {
+		t.Fatalf("expected empty result, got %d", len(vs))
+	}
+}
+
+func TestRequireInversions_PreservesSinglePair(t *testing.T) {
+	// 单一倒置对经 RequireInversions 后须保留，且 Detail 可安全读取。
+	bs := []*model.Boundary{mkBoundary("a", 0, 10), mkBoundary("b", 5, 15)}
+	vs := RequireInversions(FindInversions(bs))
+	if len(vs) != 1 {
+		t.Fatalf("expected 1 conflict, got %d", len(vs))
+	}
+	if vs[0].Detail() == "" {
+		t.Error("detail should be non-empty")
+	}
+}
+
 func TestAffectedRange(t *testing.T) {
 	m := &model.Marker{Interval: model.Interval{Min: 100, Max: 110}}
 	r := AffectedRange(m, 5)

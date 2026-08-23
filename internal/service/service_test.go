@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"task168-icechron/internal/model"
 	"task168-icechron/internal/store"
@@ -143,6 +144,47 @@ func TestFullLifecycle(t *testing.T) {
 	}
 	if stats.Boundaries != 1 || stats.Opinions != 2 || stats.Models != 2 {
 		t.Errorf("stats mismatch: %+v", stats)
+	}
+}
+
+func TestFindConflicts_SingleInversionPair(t *testing.T) {
+	// 冰芯中只有一对倒置候选界限时，FindConflicts 不得 panic，
+	// 且须返回该单一倒置冲突及其详情（曾因 RequireInversions 空指针解引用崩溃）。
+	svc, st := newTestService(t)
+	ctx := context.Background()
+	core, err := svc.CreateCore(ctx, CreateCoreInput{Name: "C", MinDepth: 0, MaxDepth: 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+	bstore := store.NewBoundaryStore(st)
+	// 两条界限的区间互相倒置（a 的终点超过 b 的起点）。
+	for _, b := range []*model.Boundary{
+		{ID: "bnd-a", CoreID: core.ID, Name: "a", Interval: model.Interval{Min: 0, Max: 20},
+			Confidence: model.ConfidenceHigh, Status: model.BoundaryStatusNegotiating, CreatedAt: now, UpdatedAt: now},
+		{ID: "bnd-b", CoreID: core.ID, Name: "b", Interval: model.Interval{Min: 10, Max: 30},
+			Confidence: model.ConfidenceHigh, Status: model.BoundaryStatusNegotiating, CreatedAt: now, UpdatedAt: now},
+	} {
+		if err := bstore.Create(ctx, b); err != nil {
+			t.Fatalf("create boundary %s: %v", b.ID, err)
+		}
+	}
+
+	vs, err := svc.FindConflicts(ctx, core.ID)
+	if err != nil {
+		t.Fatalf("FindConflicts returned error: %v", err)
+	}
+	if len(vs) != 1 {
+		t.Fatalf("expected 1 conflict, got %d", len(vs))
+	}
+	if vs[0].Left == nil || vs[0].Right == nil {
+		t.Fatal("conflict must carry both boundaries")
+	}
+	if vs[0].Left.ID != "bnd-a" || vs[0].Right.ID != "bnd-b" {
+		t.Errorf("conflict pair = %s vs %s, want bnd-a vs bnd-b", vs[0].Left.ID, vs[0].Right.ID)
+	}
+	if vs[0].Detail() == "" {
+		t.Error("conflict detail must be non-empty")
 	}
 }
 

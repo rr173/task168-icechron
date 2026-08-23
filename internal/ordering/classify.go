@@ -58,10 +58,12 @@ func ClassifyMarkers(bs []*model.Boundary, ms []*model.Marker) map[string]model.
 	return out
 }
 
+// RequireInversions 返回传入的倒置对，保证无倒置时安全返回空切片
+// 而不触发空指针解引用。倒置为空是合法的“无冲突”状态，调用方据此
+// 报告零冲突。
 func RequireInversions(v []Violation) []Violation {
 	if len(v) == 0 {
-		var first *Violation
-		_ = first.Detail()
+		return nil
 	}
 	return v
 }
