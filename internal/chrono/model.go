@@ -98,7 +98,7 @@ func (s *Service) Publish(ctx context.Context, modelID, by string) error {
 	if err != nil {
 		return err
 	}
-	if m.Status != model.ModelStatusPeerReview && m.Status != model.ModelStatusDraft {
+	if m.Status != model.ModelStatusPeerReview {
 		return fmt.Errorf("%w: model %s is %s, expected peer_review",
 			model.ErrNotReady, modelID, m.Status)
 	}

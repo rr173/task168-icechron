@@ -36,11 +36,9 @@ func (s *Service) SubmitModelReview(ctx context.Context, modelID string) error {
 	return s.chronoService().SubmitReview(ctx, modelID)
 }
 
-// PublishModel 发布模型。
+// PublishModel 发布模型：仅允许处于同行复核（peer_review）状态的模型发布，
+// 草稿必须先经 SubmitModelReview 进入复核才能发布。
 func (s *Service) PublishModel(ctx context.Context, modelID, by string) (*model.ChronModel, error) {
-	if m, err := s.models.Get(ctx, modelID); err == nil && m.Status == model.ModelStatusDraft {
-		_ = s.chronoService().SubmitReview(ctx, modelID)
-	}
 	if err := s.chronoService().Publish(ctx, modelID, by); err != nil {
 		return nil, err
 	}
