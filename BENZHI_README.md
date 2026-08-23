@@ -41,7 +41,7 @@ go run ./cmd/task168-icechron --smoke-test --db /tmp/icechron-smoke.db
 Docker 镜像入口直接执行：
 
 ```bash
-docker run --rm <image> /app/task168-icechron --smoke-test
+docker run --rm --platform linux/amd64 my-project --smoke-test
 ```
 
 退出码 0 = 通过；非 0 = 失败（stderr 输出失败原因）。
@@ -49,11 +49,11 @@ docker run --rm <image> /app/task168-icechron --smoke-test
 ## Docker 双架构构建
 
 ```bash
-bash build_benzhi_docker.sh task168-icechron linux/amd64
-bash build_benzhi_docker.sh task168-icechron linux/arm64
+bash build_benzhi_docker.sh my-project linux/amd64
+bash build_benzhi_docker.sh my-project linux/arm64
 ```
 
-各自 `docker run --rm <image> /app/task168-icechron --smoke-test` 必须通过。
+各自 `docker run --rm --platform linux/amd64 my-project --smoke-test` 必须通过。
 
 ## HTTP API
 
