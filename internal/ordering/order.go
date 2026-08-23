@@ -49,7 +49,7 @@ func IsDiscontinuous(err error) bool {
 // 任一违反即返回 *Error。
 func Validate(bs []*model.Boundary) error {
 	var violations []Violation
-	for i := 0; i+2 < len(bs); i++ {
+	for i := 0; i+1 < len(bs); i++ {
 		a, b := bs[i], bs[i+1]
 		if a.Interval.Max > b.Interval.Min {
 			violations = append(violations, Violation{Left: a, Right: b})

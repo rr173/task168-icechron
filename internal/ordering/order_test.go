@@ -42,6 +42,43 @@ func TestValidate_UnsortedInput(t *testing.T) {
 	}
 }
 
+func TestValidate_TrailingInversionDetected(t *testing.T) {
+	// 末尾相邻对的倒置必须被报告（防止循环提前结束的回归）。
+	bs := []*model.Boundary{mkBoundary("a", 0, 10), mkBoundary("b", 10, 20), mkBoundary("c", 15, 25)}
+	err := Validate(bs)
+	if err == nil {
+		t.Fatal("trailing inversion should be detected")
+	}
+	var oe *Error
+	if !errors.As(err, &oe) || len(oe.Violations) != 1 {
+		t.Fatalf("expected 1 violation, got %+v", err)
+	}
+	if oe.Violations[0].Left.ID != "b" || oe.Violations[0].Right.ID != "c" {
+		t.Errorf("trailing inversion pair wrong: %s vs %s",
+			oe.Violations[0].Left.ID, oe.Violations[0].Right.ID)
+	}
+}
+
+func TestValidate_SingleInversionPairDetected(t *testing.T) {
+	// 仅一对倒置（len==2）也必须报告，不得静默忽略。
+	bs := []*model.Boundary{mkBoundary("a", 0, 30), mkBoundary("b", 10, 20)}
+	if err := Validate(bs); err == nil {
+		t.Fatal("sole inverted pair should be detected")
+	}
+}
+
+func TestValidate_MultipleInversionsAllReported(t *testing.T) {
+	bs := []*model.Boundary{
+		mkBoundary("a", 0, 15),  // a-b 倒置
+		mkBoundary("b", 10, 25), // b-c 倒置
+		mkBoundary("c", 20, 30),
+	}
+	var oe *Error
+	if !errors.As(Validate(bs), &oe) || len(oe.Violations) != 2 {
+		t.Fatalf("expected 2 violations, got %+v", oe)
+	}
+}
+
 func TestSortByDepth_Stable(t *testing.T) {
 	bs := []*model.Boundary{
 		mkBoundary("b", 20, 30), mkBoundary("a", 0, 10), mkBoundary("c", 5, 15),
