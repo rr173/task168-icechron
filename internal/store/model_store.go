@@ -82,10 +82,11 @@ func (ms *ModelStore) ListByCore(ctx context.Context, coreID string) ([]*model.C
 	return out, rows.Err()
 }
 
-// LatestByCore 返回某冰芯最新版本模型。
+// LatestByCore 返回某冰芯最新版本模型（不限状态）。
+// 修订基线的「仅已发布」约束由 chrono 层校验，仓储只负责按版本取最新。
 func (ms *ModelStore) LatestByCore(ctx context.Context, coreID string) (*model.ChronModel, error) {
 	row := ms.st.db.QueryRowContext(ctx,
-		`SELECT `+modelCols+` FROM chron_models WHERE core_id = ? AND status IN (?, ?) ORDER BY version DESC LIMIT 1`, coreID, model.ModelStatusPublished, model.ModelStatusRevision)
+		`SELECT `+modelCols+` FROM chron_models WHERE core_id = ? ORDER BY version DESC LIMIT 1`, coreID)
 	m, err := scanModel(row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, model.ErrNotFound

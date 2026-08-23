@@ -152,6 +152,38 @@ func TestNewRevision(t *testing.T) {
 	}
 }
 
+// TestNewRevision_RevisionNotABaseline 锁定修订基线状态约束：
+// 最新模型已处于 revision（尚未发布新基线）时，不可再次派生修订，
+// 必须返回 ErrNotReady，防止在未发布新基线前无限链式生成修订候选。
+func TestNewRevision_RevisionNotABaseline(t *testing.T) {
+	r, w, svc := newFake([]*model.Boundary{{ID: "b1"}}, "epoch-old")
+	base, err := svc.CreateDraft(context.Background(), "c1", "v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.SubmitReview(context.Background(), base.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.Publish(context.Background(), base.ID, "Reviewer"); err != nil {
+		t.Fatal(err)
+	}
+	// 第一次修订：以已发布模型为基线，成功生成 revision 候选。
+	r.latest = w.models[base.ID]
+	rev, err := svc.NewRevision(context.Background(), "c1")
+	if err != nil {
+		t.Fatalf("first revision: %v", err)
+	}
+	// 最新模型现为 revision 状态；再次派生应被拒绝。
+	r.latest = rev
+	if _, err := svc.NewRevision(context.Background(), "c1"); !errors.Is(err, model.ErrNotReady) {
+		t.Fatalf("expected not-ready for revision baseline, got %v", err)
+	}
+	// 确认未生成多余修订候选（版本号不应自增）。
+	if got := len(w.order); got != 2 {
+		t.Errorf("model count = %d, want 2 (one published + one revision)", got)
+	}
+}
+
 func TestCompare(t *testing.T) {
 	a := &model.ChronModel{ID: "m1", MarkerEpoch: "e1",
 		BoundaryIDs: []string{"b1", "b2", "b3"}}

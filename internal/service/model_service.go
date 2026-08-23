@@ -44,12 +44,10 @@ func (s *Service) PublishModel(ctx context.Context, modelID, by string) (*model.
 	return s.models.Get(ctx, modelID)
 }
 
-// NewRevision 生成修订候选模型。
+// NewRevision 基于最新已发布模型生成修订候选。
+// 修订基线状态约束（仅 published 可派生）由 chrono 层校验；当最新模型
+// 已是 revision（尚未发布新基线）时，再次派生将被拒绝，返回 ErrNotReady。
 func (s *Service) NewRevision(ctx context.Context, coreID string) (*model.ChronModel, error) {
-	if latest, err := s.models.LatestByCore(ctx, coreID); err == nil && latest.Status == model.ModelStatusRevision {
-		latest.Status = model.ModelStatusPublished
-		_ = s.models.Update(ctx, latest)
-	}
 	return s.chronoService().NewRevision(ctx, coreID)
 }
 

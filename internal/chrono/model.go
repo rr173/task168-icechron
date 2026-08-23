@@ -117,7 +117,9 @@ func (s *Service) NewRevision(ctx context.Context, coreID string) (*model.ChronM
 	if err != nil {
 		return nil, err
 	}
-	if latest.Status != model.ModelStatusPublished && latest.Status != model.ModelStatusRevision {
+	// 只有已发布模型才能作为修订基线；revision 状态的模型不可再次派生修订，
+	// 否则会在未发布新基线前无限链式生成修订候选。
+	if latest.Status != model.ModelStatusPublished {
 		return nil, fmt.Errorf("%w: latest model %s is %s, expected published",
 			model.ErrNotReady, latest.ID, latest.Status)
 	}
